@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora IA Pro</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f1f5f9;
+        }
+
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        
+        .container { background: var(--card); padding: 1.5rem; border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); width: 350px; }
+
+        .screen-container { background: #0f172a; border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: right; }
+        #display { width: 100%; border: none; background: transparent; color: #22d3ee; font-size: 1.8rem; text-align: right; outline: none; }
+        #preview { color: #94a3b8; font-size: 0.9rem; min-height: 1.2rem; }
+
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+        button { 
+            padding: 18px 5px; border: none; border-radius: 12px; 
+            background: #334155; color: white; cursor: pointer; 
+            font-weight: bold; font-size: 1.1rem; transition: all 0.2s;
+        }
+        button:active { transform: scale(0.95); }
+        button:hover { background: #475569; }
+        
+        .btn-op { background: #6366f1; }
+        .btn-ia { background: #ec4899; }
+        .btn-clear { background: #ef4444; }
+
+        /* IA Feedback */
+        .ia-feedback { margin-top: 20px; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 12px; border-left: 4px solid #ec4899; }
+        .ia-text { font-size: 0.85rem; margin-bottom: 8px; color: #cbd5e1; }
+        .challenge-tag { color: #f472b6; font-weight: bold; font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="screen-container">
+        <div id="preview"></div>
+        <input type="text" id="display" placeholder="0" readonly>
+    </div>
+    
+    <div class="grid">
+        <button onclick="clearDisplay()" class="btn-clear">C</button>
+        <button onclick="addOp('**')" class="btn-op">^</button>
+        <button onclick="calcSqrt()" class="btn-op">√</button>
+        <button onclick="addOp('/')" class="btn-op">/</button>
+        
+        <button onclick="addNum('7')">7</button>
+        <button onclick="addNum('8')">8</button>
+        <button onclick="addNum('9')">9</button>
+        <button onclick="addOp('*')" class="btn-op">×</button>
+        
+        <button onclick="addNum('4')">4</button>
+        <button onclick="addNum('5')">5</button>
+        <button onclick="addNum('6')">6</button>
+        <button onclick="addOp('-')" class="btn-op">-</button>
+        
+        <button onclick="addNum('1')">1</button>
+        <button onclick="addNum('2')">2</button>
+        <button onclick="addNum('3')">3</button>
+        <button onclick="addOp('+')" class="btn-op">+</button>
+        
+        <button onclick="addNum('0')" style="grid-column: span 2">0</button>
+        <button onclick="addNum('.')">.</button>
+        <button onclick="calculate()" class="btn-ia">=</button>
+    </div>
+
+    <div class="ia-feedback">
+        <div class="ia-text" id="ia-status">Vou te ajudar com os cálculos!</div>
+        <div class="challenge-tag" id="challenge-txt">Clique em "=" para validar</div>
+        <button onclick="generateTask()" style="width:100%; margin-top:10px; background:none; border: 1px solid #ec4899; color: #f472b6; cursor:pointer; border-radius:5px; padding:5px;">Novo Desafio IA</button>
+    </div>
+</div>
+
+<script>
+    const display = document.getElementById('display');
+    const preview = document.getElementById('preview');
+    const iaStatus = document.getElementById('ia-status');
+    const challengeTxt = document.getElementById('challenge-txt');
+    
+    let currentGoal = null;
+
+    function addNum(n) { display.value += n; }
+    
+    function addOp(op) {
+        const lastChar = display.value.slice(-1);
+        // Impede dois operadores seguidos
+        if (['+','-','*','/','.'].includes(lastChar) && op !== '**') return;
+        display.value += op;
+    }
+
+    function clearDisplay() {
+        display.value = '';
+        preview.innerText = '';
+    }
+
+    function calcSqrt() {
+        if (!display.value) return;
+        let val = eval(display.value);
+        let res = Math.sqrt(val);
+        iaStatus.innerText = `IA: A raiz de ${val} é aproximadamente ${res.toFixed(2)}`;
+        display.value = parseFloat(res.toFixed(8));
+    }
+
+    function calculate() {
+        try {
+            let expr = display.value;
+            if(!expr) return;
+
+            let result = eval(expr);
+            // Corrige problemas de precisão como 0.1 + 0.2
+            result = parseFloat(result.toPrecision(12));
+
+            // Lógica de Correção da IA
+            if (currentGoal !== null) {
+                if (result === currentGoal) {
+                    iaStatus.innerText = "✨ IA: Sensacional! Você acertou em cheio.";
+                    currentGoal = null;
+                } else {
+                    iaStatus.innerText = `❌ IA: Quase! O resultado esperado era ${currentGoal}.`;
+                }
+            } else {
+                iaStatus.innerText = "IA: Conta resolvida com sucesso!";
+            }
+
+            preview.innerText = expr + " =";
+            display.value = result;
+
+        } catch (e) {
+            iaStatus.innerText = "⚠️ Erro de sintaxe! Verifique os sinais.";
+            display.value = "";
+        }
+    }
+
+    function generateTask() {
+        const types = ['sqrt', 'pow', 'frac', 'mult'];
+        const type = types[Math.floor(Math.random() * types.length)];
+        let a = Math.floor(Math.random() * 12) + 1;
+        let b = Math.floor(Math.random() * 5) + 1;
+
+        switch(type) {
+            case 'sqrt': 
+                challengeTxt.innerText = `Qual a √ de ${a*a}?`; 
+                currentGoal = a; break;
+            case 'pow': 
+                challengeTxt.innerText = `Quanto é ${b} elevado a 3?`; 
+                currentGoal = Math.pow(b, 3); break;
+            case 'frac': 
+                challengeTxt.innerText = `Metade de ${a*2}? (use /2)`; 
+                currentGoal = a; break;
+            case 'mult': 
+                challengeTxt.innerText = `${a} x ${b}?`; 
+                currentGoal = a * b; break;
+        }
+        display.value = "";
+        iaStatus.innerText = "IA: Resolva o desafio acima!";
+    }
+</script>
+</body>
+</html>
